@@ -585,13 +585,10 @@ async def login_ask_otp(update, context):
     collection = "students" if pending["role"] == "student" else "instructors"
     await asyncio.to_thread(db.collection(collection).document(pending["user_id"]).update, {"chat_id": str(chat_id), "last_active": time.time()})
     _pending_otp.pop(chat_id, None)
-    
-    # Show appropriate menu based on role
-    if pending["role"] == "student":
-        await _show_student_welcome(update.message)
-    else:
-        await _show_instructor_welcome(update.message)
-    
+
+    # رسالة النجاح كما في لقطات التنفيذ (بدون قوائم إضافية)
+    await update.message.reply_text("تم تسجيل الدخول بنجاح ✅")
+
     return ConversationHandler.END
 
 
@@ -1312,6 +1309,15 @@ async def _handle_admin_command(update, context, text):
     else:
         return False
 
+    # التنسيق المعروض في زر «إضافة طالب»: <المعرف> <البريد> <الاسم>
+    bare_add = re.match(r"^\s*(\d{5,})\s+([\w.%+-]+@[\w.-]+\.\w+)\s+(.+?)\s*$", text)
+    if bare_add and not (has_add or has_del or has_edit):
+        await add_person_by_text(
+            update, collection_name, label,
+            bare_add.group(1), bare_add.group(2), bare_add.group(3),
+        )
+        return True
+
     if has_edit:
         if admin_id:
             await edit_person_by_text(update, collection_name, label, str(admin_id), text)
@@ -1365,19 +1371,8 @@ async def start(update, context):
         else:
             await _show_instructor_welcome(update.message)
         return
-    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-    welcome_text = (
-        "🎓 أهلاً بك في بوت الخدمات الجامعية!\n\n"
-        "كيف تريد المتابعة؟"
-    )
-    keyboard = [
-        [InlineKeyboardButton("🔐 تسجيل الدخول", callback_data="btn_start_login")],
-        [InlineKeyboardButton("👤 متابعة كزائر", callback_data="btn_guest_mode")],
-    ]
-    await update.message.reply_text(
-        welcome_text,
-        reply_markup=InlineKeyboardMarkup(keyboard)
-    )
+    # رسالة /start كما في لقطات التنفيذ: نص الخدمات مباشرة بدون أزرار
+    await update.message.reply_text(HELP_TEXT)
 
 
 async def help_command(update, context):

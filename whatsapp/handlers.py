@@ -46,6 +46,7 @@ from services.github_tools import (
 )
 from telegram_bot.admin_panel import is_stored_admin
 from telegram_bot.handlers import _all_courses, _course_folders, _handle_admin_command
+from utils.formatting import help_message
 from utils.pdf_utils import extract_pdf_text
 from whatsapp.admin_panel import wa_admin_add_execute, wa_admin_callback, wa_admin_menu
 from whatsapp.api import (
@@ -93,10 +94,12 @@ def _make_update(phone):
 # ============================================================
 
 def wa_show_welcome(phone):
+    # كما في لقطات التنفيذ: رسالة الخدمات أولاً ثم رسالة الاختيار بالأزرار
+    send_text(phone, help_message())
     send_buttons(
         phone,
-        "🎓 أهلاً بك في بوت الخدمات الجامعية!\n\nكيف تريد المتابعة؟",
-        [("login", "🔐 تسجيل الدخول"), ("guest", "👤 متابعة كزائر")]
+        "كيف تريد المتابعة؟",
+        [("login", "تسجيل الدخول"), ("guest", "المتابعة كزائر")]
     )
 
 

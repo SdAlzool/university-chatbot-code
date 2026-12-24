@@ -711,15 +711,9 @@ async def _handle_list_courses(query):
 async def _handle_add_prompt(query, section):
     prompts = {
         "students": (
-            "*➕ إضافة طالب*\n\n"
-            "الخطوات:\n"
-            "1) انسخ الأمر بالأسفل\n"
-            "2) استبدل القيم ببيانات الطالب\n"
-            "3) أرسله في هذه المحادثة\n\n"
-            "`/addstudent <id> <email> <name>`\n\n"
-            "مثال:\n"
-            "`/addstudent 123456789 ali@uni.edu.sd علي أحمد`\n\n"
-            "✅ ستصلك رسالة تأكيد: «تمت إضافة الطالب ... بنجاح»."
+            "➕ **إضافة طالب**\n\n"
+            "أرسل الرسالة بالتنسيق التالي:\n"
+            "`123456789 email@example.com اسم الطالب`"
         ),
         "instructors": (
             "*➕ إضافة دكتور*\n\n"
