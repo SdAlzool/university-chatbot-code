@@ -1,8 +1,6 @@
 import base64
 from pathlib import PurePosixPath
-
 import requests
-
 from config import GITHUB_REPO, GITHUB_TOKEN
 
 def github_headers():

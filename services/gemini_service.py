@@ -1,5 +1,3 @@
-"""Gemini: العميل + الاستدعاء مع إعادة المحاولة + النية + الردّ الاحتياطي."""
-
 import asyncio
 import logging
 import math
@@ -48,13 +46,15 @@ def _is_daily_quota_error(e):
 async def call_gemini_with_retry(func, *args, max_retries=3, **kwargs):
     for attempt in range(max_retries):
         try:
-            return await asyncio.to_thread(func, *args, **kwargs)
+            return await asyncio.wait_for(
+                asyncio.to_thread(func, *args, **kwargs), timeout=30
+            )
         except Exception as e:
             msg = str(e)
             is_rate_limit = "429" in msg or "RESOURCE_EXHAUSTED" in msg
             is_daily_quota = "quota" in msg.lower() or "free_tier" in msg.lower()
             if is_rate_limit and not is_daily_quota and attempt < max_retries - 1:
-                wait_time = (attempt + 1) * 10
+                wait_time = 3 + attempt * 2
                 logging.warning(f"تجاوز حدود الاستخدام (429). جاري الانتظار {wait_time} ثانية...")
                 await asyncio.sleep(wait_time)
             else:

@@ -177,7 +177,7 @@ def main():
     # bootstrap_retries=-1: إعادة محاولة getUpdates بلا نهاية عند تعذّر
     # الاتصال وقت الإقلاع (شائع لحظة الـdeploy على Render). القيمة الافتراضية0
     # كانت تستسلم فوراً وتُنهي العملية كلها.
-    app.run_polling(timeout=30, bootstrap_retries=-1)
+    app.run_polling(timeout=30, bootstrap_retries=-1, concurrent_updates=True)
 
 if __name__ == "__main__":
     main()

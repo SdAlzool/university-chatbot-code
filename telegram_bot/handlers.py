@@ -104,8 +104,15 @@ async def show_courses(update, context):
     if not await _can_access_materials(update):
         await update.message.reply_text("هذه الخدمة للطلاب المسجلين أو الأدمن فقط. اكتب /login.")
         return
-    courses = await _all_courses()
-    await update.message.reply_text("المقررات المتاحة:\n" + ("\n".join(f"- {c.get('name', '')}" for c in courses) or "لا توجد مقررات."))
+    # فلتر حسب الدور (مثل موادّي): الطالب مواده المعيّنة، الدكتور مواده،
+    # والأدمن يرى كل المواد — حتى لا يظهر لطالب مواد غير مخصصة له.
+    courses, _ = await _available_courses_for_user(update)
+    if not courses and await user_is_admin(update):
+        courses = await _all_courses()
+    if not courses:
+        await update.message.reply_text("لا توجد مواد مخصصة لك. تواصل مع الأدمن.")
+        return
+    await update.message.reply_text("المقررات المتاحة:\n" + "\n".join(f"- {c.get('name', '')}" for c in courses))
 
 async def show_my_courses(update, context):
     if not await _can_access_materials(update):
@@ -442,7 +449,13 @@ async def get_sheet(update, context):
             return
         await _send_sheet(update.message, context, folder)
         return
-    courses = await _all_courses()
+    # قوائم المقررات تُفلتر حسب الدور أيضاً (الأدمن يرى الكل)
+    courses, _ = await _available_courses_for_user(update)
+    if not courses and await user_is_admin(update):
+        courses = await _all_courses()
+    if not courses:
+        await update.message.reply_text("لا توجد مواد مخصصة لك. تواصل مع الأدمن.")
+        return
     buttons = [[InlineKeyboardButton(c.get("name", "مادة"), callback_data=f"sheet:{c.get('folder', '')}")] for c in courses]
     await update.message.reply_text("اختر المادة:", reply_markup=InlineKeyboardMarkup(buttons))
 
@@ -1371,6 +1384,36 @@ async def help_command(update, context):
     await update.message.reply_text(HELP_TEXT)
 
 
+# ---------- استجابة فورية للتحية (بدون انتظار Gemini) ----------
+_GREETING_EXACT = {
+    "مرحبا", "مرحبا بيك", "مرحبا بك", "السلام عليكم", "السلام عليكم ورحمة الله",
+    "اهلا", "اهلا وسهلا", "هلا", "هلا والله", "مرحبين", "صباح الخير", "مساء الخير",
+    "هاي", "هلو", "ازيك", "كيفك", "عامل ايه", "شخبارك",
+    "hello", "hi", "hey", "salam", "salaam",
+    "good morning", "good evening", "good afternoon", "how are you",
+}
+
+
+def _instant_greeting_reply(text, language):
+    """يرد على التحية فوراً إذا كان النص تحية فقط (مطابقة تامة بعد التطبيع)."""
+    t = re.sub(r"[ً-ْـ]", "", text.casefold())  # tanween/tatweel removal
+    t = re.sub(r"[^\w\s]", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    if t not in _GREETING_EXACT:
+        return None
+    if language == "en":
+        return (
+            'Hello! 👋 I\'m the UST university services bot. '
+            "I can help with courses, files, translation, summaries, and login. "
+            'Type "help" for all commands.'
+        )
+    return (
+        "أهلاً وسهلاً 👋 أنا بوت الخدمات الجامعية. "
+        "أقدر أساعدك في المقررات والملفات والترجمة والتلخيص وتسجيل الدخول. "
+        "اكتب «مساعدة» لعرض كل الأوامر."
+    )
+
+
 async def handle_welcome_buttons(update, context):
     query = update.callback_query
     await query.answer()
@@ -1428,6 +1471,12 @@ async def handle_message(update, context):
         if await _handle_admin_command(update, context, text):
             logging.info(f"[TIMING] admin-command path finished in {time.time()-t0:.2f}s")
             return
+    # استجابة فورية للتحية بدون انتظار نداء Gemini (تحسين زمن الرد)
+    greeting = _instant_greeting_reply(text, get_effective_language(str(chat_id), text))
+    if greeting:
+        await update.message.reply_text(greeting)
+        logging.info(f"[TIMING] greeting fast-path finished in {time.time()-t0:.2f}s")
+        return
     _, instructor = await asyncio.to_thread(get_instructor_by_chat_id, chat_id)
     intent = await detect_user_intent(text, is_instructor=bool(instructor))
     logging.info(f"[TIMING] intent-detection took {time.time()-t0:.2f}s")

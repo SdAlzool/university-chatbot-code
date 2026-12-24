@@ -45,7 +45,7 @@ from services.github_tools import (
     slugify_course_name,
 )
 from telegram_bot.admin_panel import is_stored_admin
-from telegram_bot.handlers import _all_courses, _handle_admin_command
+from telegram_bot.handlers import _all_courses, _course_folders, _handle_admin_command
 from utils.pdf_utils import extract_pdf_text
 from whatsapp.admin_panel import wa_admin_add_execute, wa_admin_callback, wa_admin_menu
 from whatsapp.api import (
@@ -297,7 +297,9 @@ async def _wa_available_courses(phone):
         return instructor.get("courses") or []
     student_id, student = await asyncio.to_thread(get_student_by_chat_id, "wa:" + phone)
     if student:
-        assigned_courses = student.get("courses") or []
+        # _course_folders يتعامل مع القواميس {"name","folder"} والنصوص القديمة،
+        # بدونه تفشل المطابقة وتظهر للطالب "لا توجد مواد" رغم تعيين المواد له.
+        assigned_courses = _course_folders(student.get("courses"))
         if not assigned_courses:
             return []
         all_courses = await _all_courses()
@@ -326,7 +328,7 @@ async def wa_show_my_courses(phone):
     if not student:
         send_text(phone, "غير مسجل دخول. استخدم أمر /login.")
         return
-    assigned_courses = student.get("courses") or []
+    assigned_courses = _course_folders(student.get("courses"))
     if not assigned_courses:
         courses = []
     else:

@@ -1,14 +1,8 @@
-"""إرسال رمز التحقق (OTP) بالإيميل عبر SendGrid."""
-
 import logging
 
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Email, To, Content
 
-
-# ============================================================
-# من الملف الأصلي: utils.py
-# ============================================================
 
 
 logger = logging.getLogger(__name__)
