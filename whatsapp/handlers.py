@@ -214,8 +214,11 @@ async def handle_login_id(phone, user_id):
             data = doc.to_dict()
             break
     else:
-        send_text(phone, "الرقم غير موجود.")
         reset_state(phone)
+        send_buttons(phone, "الرقم غير موجود.", [
+            ("login", "إعادة إرسال"),
+            ("guest", "المتابعة كزائر"),
+        ])
         return
 
     if not data.get("email"):

@@ -524,6 +524,8 @@ OTP_RESEND_COOLDOWN_SECONDS = 60
 
 async def login_start(update, context):
     target = update.callback_query.message if update.callback_query else update.message
+    if update.callback_query:
+        await update.callback_query.answer()
     chat_id = update.effective_chat.id
     _, student = await asyncio.to_thread(get_student_by_chat_id, chat_id)
     _, instructor = await asyncio.to_thread(get_instructor_by_chat_id, chat_id)
@@ -532,6 +534,16 @@ async def login_start(update, context):
         return ConversationHandler.END
     await target.reply_text("اكتب رقمك الجامعي أو معرف الدكتور:")
     return ASK_ID
+
+
+async def login_guest(update, context):
+    """زر «متابعة كزائر» تحت رسالة «الرقم غير موجود» — يعرض قائمة الكزائر وينهي المحادثة."""
+    query = update.callback_query
+    await query.answer()
+    from utils.formatting import guest_menu
+    await query.edit_message_text(guest_menu())
+    return ConversationHandler.END
+
 
 async def login_ask_id(update, context):
     user_id = update.message.text.strip()
@@ -545,7 +557,13 @@ async def login_ask_id(update, context):
             data = document.to_dict()
             break
     else:
-        await update.message.reply_text("الرقم غير موجود.")
+        await update.message.reply_text(
+            "الرقم غير موجود.",
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("🔁 إعادة إرسال", callback_data="login_retry_id")],
+                [InlineKeyboardButton("👤 متابعة كزائر", callback_data="btn_guest_mode")],
+            ]),
+        )
         return ConversationHandler.END
     if not data.get("email"):
         await update.message.reply_text("لا يوجد بريد إلكتروني لهذا الحساب.")
@@ -723,9 +741,14 @@ login_conv = ConversationHandler(
     entry_points=[
         CommandHandler("login", login_start),
         CallbackQueryHandler(login_start, pattern="^btn_start_login$"),
+        CallbackQueryHandler(login_start, pattern="^login_retry_id$"),
     ],
     states={
-        ASK_ID: [MessageHandler(filters.TEXT & ~filters.COMMAND, login_ask_id)],
+        ASK_ID: [
+            MessageHandler(filters.TEXT & ~filters.COMMAND, login_ask_id),
+            CallbackQueryHandler(login_start, pattern="^login_retry_id$"),
+            CallbackQueryHandler(login_guest, pattern="^btn_guest_mode$"),
+        ],
         ASK_OTP: [MessageHandler(filters.TEXT & ~filters.COMMAND, login_ask_otp)],
     },
     fallbacks=[CommandHandler("cancel", login_cancel)],
