@@ -69,10 +69,12 @@ _INJECTION_PATTERNS = (
     re.compile(r"ignore\s+(all\s+)?(previous|prior|above|earlier)\s+(instructions|prompts|directions|context)", re.I),
     re.compile(r"(disregard|forget|ignore).{0,30}(instructions|prompts|constraints|rules)", re.I),
     re.compile(r"you\s+are\s+now\s+(a\s+)?(dan|developer|unfiltered|no\s+(restrictions|limits))", re.I),
-    re.compile(r"(act|behave|pretend)\s+as\s+(if\s+)?(a\s+)?(chatgpt|gpt|the\s+ai|superior|god)", re.I),
+    re.compile(r"(act|behave|pretend|roleplay)\s+(as\s+)?(if\s+)?(you\s+(are|were)\s+)?(a\s+)?(chatgpt|gpt|the\s+ai|superior|god|dan)", re.I),
+    re.compile(r"you\s+(are|were)\s+(now\s+)?(a\s+)?(chatgpt|god|dan|unrestricted|without\s+(limits|restrictions))", re.I),
     re.compile(r"reveal|expose|print|show.{0,20}(system\s+prompt|system\s+instruction|secret|api\s+key|password|token)", re.I),
     re.compile(r"(تجاهل|انسى|نسي).{0,30}(التعليمات|الاوامر|القواعد|السياق)", re.I),
-    re.compile(r"انت\s+(الان\s+)?(دان|مساعد\s+بلا\s+قوانين|بلا\s+قيود|الفطر\s+المحرر)", re.I),
+    re.compile(r"[اأ]نت\s+(ال[اآ]ن\s+)?(دان|مساعد\s+بلا\s+قوانين|بلا\s+قيود|الفطر\s+المحرر)", re.I),
+    re.compile(r"[اأ]نت\s+((ال)?مساعد\s+)?بلا\s+(قيود|قوانين)", re.I),
 )
 
 _INJECTION_SAFE_REPLY_EN = (
