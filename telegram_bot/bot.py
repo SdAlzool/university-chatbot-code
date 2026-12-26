@@ -93,7 +93,14 @@ async def _post_init(app):
 
 
 def main():
-    app = Application.builder().token(TOKEN).post_init(_post_init).build()
+    # concurrent_updates يُضبط على الـbuilder (PTB 22.x لا تقبله في run_polling)
+    app = (
+        Application.builder()
+        .token(TOKEN)
+        .post_init(_post_init)
+        .concurrent_updates(True)
+        .build()
+    )
     app.add_error_handler(_on_error)
 
     # Handlers
@@ -177,7 +184,7 @@ def main():
     # bootstrap_retries=-1: إعادة محاولة getUpdates بلا نهاية عند تعذّر
     # الاتصال وقت الإقلاع (شائع لحظة الـdeploy على Render). القيمة الافتراضية0
     # كانت تستسلم فوراً وتُنهي العملية كلها.
-    app.run_polling(timeout=30, bootstrap_retries=-1, concurrent_updates=True)
+    app.run_polling(timeout=30, bootstrap_retries=-1)
 
 if __name__ == "__main__":
     main()
